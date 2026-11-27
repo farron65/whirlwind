@@ -20,7 +20,7 @@ func parseFlags() ConfigFlags {
 	var reqToSend = flag.Int("n", 10, "total number of requests to send (ignored when -z is set)")
 	var numThreads = flag.Int("c", 4, "amount of concurrent workers to run")
 	var duration = flag.Duration("z", 0*time.Second, "How long (duration) to run the test, 0 until C is done")
-	var qps = flag.Int("qps", 10, "queries per second")
+	var qps = flag.Int("qps", 0, "max requests per second across all workers (0 = no limit)")
 	var url = flag.String("url", "", "target url")
 
 	flag.Parse()
@@ -30,8 +30,8 @@ func parseFlags() ConfigFlags {
 		os.Exit(1)
 	}
 
-	if *qps <= 0 {
-		fmt.Println("QPS cannot be less than or equal to ZERO!")
+	if *qps < 0 {
+		fmt.Println("QPS cannot be negative (use 0 for no limit)")
 		os.Exit(1)
 	}
 
