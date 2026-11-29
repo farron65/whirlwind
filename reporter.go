@@ -13,7 +13,7 @@ type Report struct {
 
 	latencies     []time.Duration
 	connDurations []time.Duration
-	reqDurations  []time.Duration
+	ttfbDurations []time.Duration
 
 	statusCodeDist map[int]int
 	totalErrors    int
@@ -32,7 +32,7 @@ func runReport(r *Report) {
 
 	latencies := r.latencies
 	connDurations := r.connDurations
-	reqDurations := r.reqDurations
+	ttfbDurations := r.ttfbDurations
 
 	statusCodeDist := r.statusCodeDist
 	totalErrors := r.totalErrors
@@ -61,7 +61,7 @@ func runReport(r *Report) {
 
 		slices.Sort(latencies)
 		slices.Sort(connDurations)
-		slices.Sort(reqDurations)
+		slices.Sort(ttfbDurations)
 
 		max := latencies[len(latencies)-1]
 
@@ -70,13 +70,13 @@ func runReport(r *Report) {
 		p99 := getPercentile(99, latencies)
 
 		connP99 := getPercentile(99, connDurations)
-		reqP99 := getPercentile(99, reqDurations)
+		ttfbP99 := getPercentile(99, ttfbDurations)
 
 		fmt.Printf("Avg latency: %v\n", avgLatency)
 		fmt.Println("min:", latencies[0])
 		fmt.Println("max:", max)
 		fmt.Printf("\np50: %v | p90: %v | p99: %v\n", p50, p90, p99)
-		fmt.Printf("connDuration p99: %v (from %d fresh connections) | reqDuration p99: %v\n", connP99, len(connDurations), reqP99)
+		fmt.Printf("connDuration p99: %v (from %d fresh connections) | ttfbDuration p99: %v\n", connP99, len(connDurations), ttfbP99)
 
 		fmt.Println("\nStatus code distribution:")
 		keys := make([]int, 0, len(statusCodeDist))

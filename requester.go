@@ -14,16 +14,18 @@ type Result struct {
 	statusCode   int
 	err          error
 	connDuration time.Duration
-	reqDuration  time.Duration
+	ttfbDuration time.Duration // time from request written to first response byte (server wait time)
 }
 
 func makeRequest(ctx context.Context, client *http.Client, url string) Result {
 
 	now := time.Now()
 
-	var connStart, reqStart time.Time
+	var connStart time.Time
 	var connDuration time.Duration
-	var reqDuration time.Duration
+
+	var ttfbStart time.Time
+	var ttfbDuration time.Duration
 
 	trace := &httptrace.ClientTrace{
 		GetConn: func(hostPort string) {
@@ -35,14 +37,12 @@ func makeRequest(ctx context.Context, client *http.Client, url string) Result {
 			} else {
 				connDuration = -1
 			}
-			reqStart = time.Now()
 		},
 		WroteRequest: func(w httptrace.WroteRequestInfo) {
-			if reqStart.IsZero() {
-				reqDuration = -1
-			} else {
-				reqDuration = time.Since(reqStart)
-			}
+			ttfbStart = time.Now()
+		},
+		GotFirstResponseByte: func() {
+			ttfbDuration = time.Since(ttfbStart)
 		},
 	}
 
@@ -67,6 +67,9 @@ func makeRequest(ctx context.Context, client *http.Client, url string) Result {
 		}
 	}
 
+	// Read the whole body and close it: the response isn't finished until the
+	// body is read, and Go only reuses (keep-alive) a connection whose previous
+	// response was fully read and closed.
 	io.Copy(io.Discard, resp.Body)
 	resp.Body.Close()
 
@@ -75,7 +78,7 @@ func makeRequest(ctx context.Context, client *http.Client, url string) Result {
 		statusCode:   resp.StatusCode,
 		err:          nil,
 		connDuration: connDuration,
-		reqDuration:  reqDuration,
+		ttfbDuration: ttfbDuration,
 	}
 }
 

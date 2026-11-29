@@ -36,7 +36,7 @@ func main() {
 
 	latencies := []time.Duration{}
 	connDurations := []time.Duration{}
-	reqDurations := []time.Duration{}
+	ttfbDurations := []time.Duration{}
 
 	var wg sync.WaitGroup
 
@@ -126,12 +126,12 @@ func main() {
 				statusCodeDist[res.statusCode]++
 
 				latencies = append(latencies, res.duration)
+
 				if res.connDuration != -1 {
 					connDurations = append(connDurations, res.connDuration)
 				}
-				if res.reqDuration != -1 {
-					reqDurations = append(reqDurations, res.reqDuration)
-				}
+
+				ttfbDurations = append(ttfbDurations, res.ttfbDuration)
 			}
 		}
 		done <- true
@@ -150,7 +150,7 @@ func main() {
 
 		latencies:     latencies,
 		connDurations: connDurations,
-		reqDurations:  reqDurations,
+		ttfbDurations: ttfbDurations,
 
 		statusCodeDist: statusCodeDist,
 		totalErrors:    totalErrors,
