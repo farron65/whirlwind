@@ -110,14 +110,14 @@ func runReport(r *Report) {
 
 	fmt.Println("\n--- Result ---")
 
-	if Z == 0 && totalResponses+totalErrors != N/C*C && !ctxOK {
+	if Z == 0 && totalResponses+totalErrors != N && !ctxOK {
 		fmt.Printf("unexpected values, responses %d + errors %d does not equal to %d\n", totalResponses, totalErrors, N/C*C)
 	}
 
 	if Z > 0 {
 		fmt.Printf("Sent %d requests in %v\n", totalResponses+totalErrors, elapsed)
 	} else {
-		fmt.Printf("Total time for %d requests: %v\n", N/C*C, elapsed)
+		fmt.Printf("Total time for %d requests: %v\n", N, elapsed)
 	}
 
 	fmt.Printf("Total errors: %d\n", totalErrors)

@@ -52,6 +52,7 @@ func main() {
 	totalErrors := 0
 
 	resultChan := make(chan Result, C)
+	jobs := make(chan struct{}, N)
 
 	startTime := time.Now()
 
@@ -60,6 +61,14 @@ func main() {
 		ticker = time.NewTicker(time.Duration(1e6/QPS) * time.Microsecond)
 		defer ticker.Stop()
 	}
+
+	// one job per request; workers pull from this until it's empty
+	for range N {
+		jobs <- struct{}{}
+	}
+
+	// closing lets each worker's range loop end once all jobs are taken
+	close(jobs)
 
 	for range C {
 		wg.Add(1)
@@ -85,7 +94,7 @@ func main() {
 					}
 				}
 			}
-			for range N / C {
+			for range jobs {
 				if QPS > 0 {
 					select {
 					case <-ticker.C:
