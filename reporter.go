@@ -111,7 +111,7 @@ func runReport(r *Report) {
 	fmt.Println("\n--- Result ---")
 
 	if Z == 0 && totalResponses+totalErrors != N && !ctxOK {
-		fmt.Printf("unexpected values, responses %d + errors %d does not equal to %d\n", totalResponses, totalErrors, N/C*C)
+		fmt.Printf("unexpected values, responses %d + errors %d does not equal to %d\n", totalResponses, totalErrors, N)
 	}
 
 	if Z > 0 {
