@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"os"
 	"os/signal"
@@ -31,6 +30,7 @@ func main() {
 	}
 
 	statusCodeDist := make(map[int]int)
+	transportErrDist := make(map[string]int)
 
 	var totalTestTime time.Duration
 
@@ -121,8 +121,8 @@ func main() {
 			if res.err != nil {
 				// Transport error: no HTTP response at all (DNS failure, connection
 				// refused, timeout) statusCode is 0 here
-				fmt.Println(res.err)
 				totalErrors++
+				transportErrDist[res.err.Error()]++
 			} else if res.statusCode >= 400 {
 				// HTTP error: rejected 4xx or failed 5xx
 				// Failing responses are often much faster
@@ -163,10 +163,11 @@ func main() {
 		connDurations: connDurations,
 		ttfbDurations: ttfbDurations,
 
-		statusCodeDist:  statusCodeDist,
-		totalErrors:     totalErrors,
-		totalHTTPErrors: totalHTTPErrors,
-		elapsed:         elapsed,
+		statusCodeDist:   statusCodeDist,
+		transportErrDist: transportErrDist,
+		totalErrors:      totalErrors,
+		totalHTTPErrors:  totalHTTPErrors,
+		elapsed:          elapsed,
 
 		N:     N,
 		C:     C,

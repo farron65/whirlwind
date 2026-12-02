@@ -15,10 +15,11 @@ type Report struct {
 	connDurations []time.Duration
 	ttfbDurations []time.Duration
 
-	statusCodeDist  map[int]int
-	totalErrors     int
-	totalHTTPErrors int
-	elapsed         time.Duration
+	statusCodeDist   map[int]int
+	transportErrDist map[string]int
+	totalErrors      int
+	totalHTTPErrors  int
+	elapsed          time.Duration
 
 	N     int
 	C     int
@@ -36,6 +37,7 @@ func runReport(r *Report) {
 	ttfbDurations := r.ttfbDurations
 
 	statusCodeDist := r.statusCodeDist
+	transportErrDist := r.transportErrDist
 	totalErrors := r.totalErrors
 	totalHTTPErrors := r.totalHTTPErrors
 	elapsed := r.elapsed
@@ -108,6 +110,18 @@ func runReport(r *Report) {
 	slices.Sort(keys)
 	for _, statusCode := range keys {
 		fmt.Printf("[%d]: %d\n", statusCode, statusCodeDist[statusCode])
+	}
+
+	if len(transportErrDist) > 0 {
+		fmt.Println("\nTransport Errors:")
+		keys := make([]string, 0, len(transportErrDist))
+		for msg := range transportErrDist {
+			keys = append(keys, msg)
+		}
+		slices.Sort(keys)
+		for _, errMessage := range keys {
+			fmt.Printf("[%s]: %d\n", errMessage, transportErrDist[errMessage])
+		}
 	}
 
 	fmt.Println("\n--- Result ---")
