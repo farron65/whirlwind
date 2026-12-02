@@ -112,14 +112,18 @@ func runReport(r *Report) {
 
 	fmt.Println("\n--- Result ---")
 
-	if Z == 0 && totalResponses+totalErrors+totalHTTPErrors != N && !ctxOK {
+	if Z == 0 && totalResponses+totalErrors+totalHTTPErrors != N && ctxOK {
 		fmt.Printf("unexpected values, successes %d + transport errors %d + HTTP errors %d does not equal %d\n", totalResponses, totalErrors, totalHTTPErrors, N)
 	}
 
 	if Z > 0 {
 		fmt.Printf("Sent %d requests in %v\n", totalResponses+totalErrors+totalHTTPErrors, elapsed)
 	} else {
-		fmt.Printf("Total time for %d requests: %v\n", N, elapsed)
+		fmt.Printf("Total time for %d requests: %v", totalResponses+totalErrors+totalHTTPErrors, elapsed)
+		if !ctxOK {
+			fmt.Printf(" (interrupted, %d requested)", N)
+		}
+		fmt.Println()
 	}
 
 	fmt.Printf("Transport errors: %d\n", totalErrors)
