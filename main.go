@@ -50,6 +50,7 @@ func main() {
 
 	totalResponses := 0
 	totalErrors := 0
+	totalHTTPErrors := 0
 
 	resultChan := make(chan Result, C)
 	jobs := make(chan struct{}, N)
@@ -118,9 +119,19 @@ func main() {
 	go func() {
 		for res := range resultChan {
 			if res.err != nil {
+				// Transport error: no HTTP response at all (DNS failure, connection
+				// refused, timeout) statusCode is 0 here
 				fmt.Println(res.err)
 				totalErrors++
+			} else if res.statusCode >= 400 {
+				// HTTP error: rejected 4xx or failed 5xx
+				// Failing responses are often much faster
+				// then real ones, so they are kept out of the latencies
+				// otherwise mixing them with p50 would look better than it actually is
+				totalHTTPErrors++
+				statusCodeDist[res.statusCode]++
 			} else {
+				// Successful requests go to latencies stats
 				totalTestTime += res.duration
 				totalResponses++
 				statusCodeDist[res.statusCode]++
@@ -152,9 +163,10 @@ func main() {
 		connDurations: connDurations,
 		ttfbDurations: ttfbDurations,
 
-		statusCodeDist: statusCodeDist,
-		totalErrors:    totalErrors,
-		elapsed:        elapsed,
+		statusCodeDist:  statusCodeDist,
+		totalErrors:     totalErrors,
+		totalHTTPErrors: totalHTTPErrors,
+		elapsed:         elapsed,
 
 		N:     N,
 		C:     C,

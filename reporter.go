@@ -15,9 +15,10 @@ type Report struct {
 	connDurations []time.Duration
 	ttfbDurations []time.Duration
 
-	statusCodeDist map[int]int
-	totalErrors    int
-	elapsed        time.Duration
+	statusCodeDist  map[int]int
+	totalErrors     int
+	totalHTTPErrors int
+	elapsed         time.Duration
 
 	N     int
 	C     int
@@ -36,6 +37,7 @@ func runReport(r *Report) {
 
 	statusCodeDist := r.statusCodeDist
 	totalErrors := r.totalErrors
+	totalHTTPErrors := r.totalHTTPErrors
 	elapsed := r.elapsed
 
 	N := r.N
@@ -78,16 +80,6 @@ func runReport(r *Report) {
 		fmt.Printf("\np50: %v | p90: %v | p99: %v\n", p50, p90, p99)
 		fmt.Printf("connDuration p99: %v (from %d fresh connections) | ttfbDuration p99: %v\n", connP99, len(connDurations), ttfbP99)
 
-		fmt.Println("\nStatus code distribution:")
-		keys := make([]int, 0, len(statusCodeDist))
-		for code := range statusCodeDist {
-			keys = append(keys, code)
-		}
-		slices.Sort(keys)
-		for _, statusCode := range keys {
-			fmt.Printf("[%d]: %d\n", statusCode, statusCodeDist[statusCode])
-		}
-
 		fmt.Println("\n--- Histogram ---")
 		bucketWidth := 10 * time.Millisecond
 		counts := make([]int, max/bucketWidth+1)
@@ -105,20 +97,31 @@ func runReport(r *Report) {
 			}
 		}
 	} else {
-		fmt.Println("no HTTP responses received (all requests failed at the transport level)")
+		fmt.Println("no successful responses (see status codes and errors below)")
+	}
+
+	fmt.Println("\nStatus code distribution:")
+	keys := make([]int, 0, len(statusCodeDist))
+	for code := range statusCodeDist {
+		keys = append(keys, code)
+	}
+	slices.Sort(keys)
+	for _, statusCode := range keys {
+		fmt.Printf("[%d]: %d\n", statusCode, statusCodeDist[statusCode])
 	}
 
 	fmt.Println("\n--- Result ---")
 
-	if Z == 0 && totalResponses+totalErrors != N && !ctxOK {
-		fmt.Printf("unexpected values, responses %d + errors %d does not equal to %d\n", totalResponses, totalErrors, N)
+	if Z == 0 && totalResponses+totalErrors+totalHTTPErrors != N && !ctxOK {
+		fmt.Printf("unexpected values, successes %d + transport errors %d + HTTP errors %d does not equal %d\n", totalResponses, totalErrors, totalHTTPErrors, N)
 	}
 
 	if Z > 0 {
-		fmt.Printf("Sent %d requests in %v\n", totalResponses+totalErrors, elapsed)
+		fmt.Printf("Sent %d requests in %v\n", totalResponses+totalErrors+totalHTTPErrors, elapsed)
 	} else {
 		fmt.Printf("Total time for %d requests: %v\n", N, elapsed)
 	}
 
-	fmt.Printf("Total errors: %d\n", totalErrors)
+	fmt.Printf("Transport errors: %d\n", totalErrors)
+	fmt.Printf("HTTP errors (>= 400): %d\n", totalHTTPErrors)
 }
