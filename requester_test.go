@@ -150,3 +150,22 @@ func TestMakeRequest_BadURL(t *testing.T) {
 		t.Fatal("expected error for malformed URL, got nil")
 	}
 }
+
+func TestMakeRequest_TimeoutKeepsDuration(t *testing.T) {
+	timeout := 50 * time.Millisecond
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Hang until the client gives up, so srv.Close doesn't wait on us.
+		<-r.Context().Done()
+	}))
+	defer srv.Close()
+
+	client := &http.Client{Timeout: timeout}
+	res := makeRequest(context.Background(), client, srv.URL)
+
+	if res.err == nil {
+		t.Fatal("expected timeout error, got nil")
+	}
+	if res.duration < timeout {
+		t.Errorf("duration = %v, want at least %v (failed requests must keep their real duration)", res.duration, timeout)
+	}
+}

@@ -60,8 +60,10 @@ func makeRequest(ctx context.Context, client *http.Client, url string) Result {
 	resp, err := client.Do(req)
 
 	if err != nil {
+		// The request was attempted, so record how long it took to fail:
+		// ~0 for a refused connection, the full timeout for a hang.
 		return Result{
-			duration:   0,
+			duration:   time.Since(now),
 			statusCode: 0,
 			err:        err,
 		}
