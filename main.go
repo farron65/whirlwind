@@ -80,7 +80,7 @@ func main() {
 					if QPS > 0 {
 						select {
 						case <-ticker.C:
-							r := makeRequest(ctx, client, URL)
+							r := makeRequest(ctx2, client, URL)
 							resultChan <- r
 						case <-ctx2.Done():
 							return
@@ -90,7 +90,7 @@ func main() {
 						if ctx2.Err() != nil {
 							return
 						}
-						r := makeRequest(ctx, client, URL)
+						r := makeRequest(ctx2, client, URL)
 						resultChan <- r
 					}
 				}
