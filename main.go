@@ -51,6 +51,7 @@ func main() {
 	totalResponses := 0
 	totalErrors := 0
 	totalHTTPErrors := 0
+	totalCancelled := 0
 
 	resultChan := make(chan Result, C)
 	jobs := make(chan struct{}, N)
@@ -81,6 +82,9 @@ func main() {
 						select {
 						case <-ticker.C:
 							r := makeRequest(ctx2, client, URL)
+							if r.err != nil && ctx2.Err() != nil {
+								r.cancelled = true
+							}
 							resultChan <- r
 						case <-ctx2.Done():
 							return
@@ -91,6 +95,9 @@ func main() {
 							return
 						}
 						r := makeRequest(ctx2, client, URL)
+						if r.err != nil && ctx2.Err() != nil {
+							r.cancelled = true
+						}
 						resultChan <- r
 					}
 				}
@@ -118,7 +125,9 @@ func main() {
 
 	go func() {
 		for res := range resultChan {
-			if res.err != nil {
+			if res.cancelled {
+				totalCancelled++
+			} else if res.err != nil {
 				// Transport error: no HTTP response at all (DNS failure, connection
 				// refused, timeout) statusCode is 0 here
 				totalErrors++
@@ -173,6 +182,7 @@ func main() {
 		transportErrDist: transportErrDist,
 		totalErrors:      totalErrors,
 		totalHTTPErrors:  totalHTTPErrors,
+		totalCancelled:   totalCancelled,
 		elapsed:          elapsed,
 
 		N:     N,

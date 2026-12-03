@@ -15,6 +15,7 @@ type Result struct {
 	err          error
 	connDuration time.Duration
 	ttfbDuration time.Duration // time from request written to first response byte (server wait time)
+	cancelled    bool
 }
 
 func makeRequest(ctx context.Context, client *http.Client, url string) Result {

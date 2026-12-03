@@ -26,6 +26,7 @@ type Report struct {
 	transportErrDist map[string]errStats
 	totalErrors      int
 	totalHTTPErrors  int
+	totalCancelled   int
 	elapsed          time.Duration
 
 	N     int
@@ -69,9 +70,11 @@ func runReport(r *Report) {
 
 	// Success rate comes first, so the latency numbers below are never read
 	// without knowing what share of requests they describe.
-	totalSent := totalResponses + totalErrors + totalHTTPErrors
-	if totalSent > 0 {
-		fmt.Printf("Success: %d/%d (%.1f%%)\n\n", totalResponses, totalSent, float64(totalResponses)/float64(totalSent)*100)
+	// Only requests with an outcome count. Cancelled ones were cut off by our own
+	// -z deadline, so we never learned whether they would have succeeded.
+	totalCompleted := totalResponses + totalErrors + totalHTTPErrors
+	if totalCompleted > 0 {
+		fmt.Printf("Success: %d/%d (%.1f%%)\n\n", totalResponses, totalCompleted, float64(totalResponses)/float64(totalCompleted)*100)
 	}
 
 	if totalResponses > 0 {
@@ -140,6 +143,11 @@ func runReport(r *Report) {
 		}
 	}
 
+	if r.totalCancelled > 0 {
+		fmt.Println("\n--- Total Requests Cancelled ---")
+		fmt.Println(r.totalCancelled)
+	}
+
 	fmt.Println("\n--- Result ---")
 
 	if Z == 0 && totalResponses+totalErrors+totalHTTPErrors != N && ctxOK {
@@ -147,7 +155,7 @@ func runReport(r *Report) {
 	}
 
 	if Z > 0 {
-		fmt.Printf("Sent %d requests in %v\n", totalResponses+totalErrors+totalHTTPErrors, elapsed)
+		fmt.Printf("Sent %d requests in %v\n", totalResponses+totalErrors+totalHTTPErrors+r.totalCancelled, elapsed)
 	} else {
 		fmt.Printf("Total time for %d requests: %v", totalResponses+totalErrors+totalHTTPErrors, elapsed)
 		if !ctxOK {
