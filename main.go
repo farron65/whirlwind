@@ -30,7 +30,7 @@ func main() {
 	}
 
 	statusCodeDist := make(map[int]int)
-	transportErrDist := make(map[string]int)
+	transportErrDist := make(map[string]errStats)
 
 	var totalTestTime time.Duration
 
@@ -122,7 +122,13 @@ func main() {
 				// Transport error: no HTTP response at all (DNS failure, connection
 				// refused, timeout) statusCode is 0 here
 				totalErrors++
-				transportErrDist[res.err.Error()]++
+				// Map values aren't addressable, so m[k].count++ won't compile:
+				// copy the struct out, update it, store it back.
+				s := transportErrDist[res.err.Error()]
+				s.count++
+				s.total += res.duration
+				s.max = max(s.max, res.duration)
+				transportErrDist[res.err.Error()] = s
 			} else if res.statusCode >= 400 {
 				// HTTP error: rejected 4xx or failed 5xx
 				// Failing responses are often much faster

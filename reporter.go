@@ -6,6 +6,13 @@ import (
 	"time"
 )
 
+// errStats aggregates all transport errors that share the same message.
+type errStats struct {
+	count int
+	total time.Duration // sum of durations, for the average
+	max   time.Duration
+}
+
 type Report struct {
 	url            string
 	totalResponses int
@@ -16,7 +23,7 @@ type Report struct {
 	ttfbDurations []time.Duration
 
 	statusCodeDist   map[int]int
-	transportErrDist map[string]int
+	transportErrDist map[string]errStats
 	totalErrors      int
 	totalHTTPErrors  int
 	elapsed          time.Duration
@@ -59,6 +66,13 @@ func runReport(r *Report) {
 	}
 
 	fmt.Println("--- Summary ---")
+
+	// Success rate comes first, so the latency numbers below are never read
+	// without knowing what share of requests they describe.
+	totalSent := totalResponses + totalErrors + totalHTTPErrors
+	if totalSent > 0 {
+		fmt.Printf("Success: %d/%d (%.1f%%)\n\n", totalResponses, totalSent, float64(totalResponses)/float64(totalSent)*100)
+	}
 
 	if totalResponses > 0 {
 		avgLatency = totalTestTime / time.Duration(totalResponses)
@@ -120,7 +134,9 @@ func runReport(r *Report) {
 		}
 		slices.Sort(keys)
 		for _, errMessage := range keys {
-			fmt.Printf("[%s]: %d\n", errMessage, transportErrDist[errMessage])
+			s := transportErrDist[errMessage]
+			avg := s.total / time.Duration(s.count)
+			fmt.Printf("[%s]: %d (avg %v, max %v)\n", errMessage, s.count, avg, s.max)
 		}
 	}
 
