@@ -20,9 +20,10 @@ func main() {
 
 	done := make(chan bool)
 
-	tr := &http.Transport{
-		MaxIdleConnsPerHost: min(C, 500),
-	}
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+
+	tr.MaxIdleConnsPerHost = min(C, 500)
+	tr.MaxIdleConns = 0
 
 	client := &http.Client{
 		Timeout:   10 * time.Second,
